@@ -1,0 +1,24 @@
+{
+  "version": "v1.0",
+  "weights": {
+    "operation_norm": 25,
+    "task_quality": 25,
+    "safety": 15,
+    "efficiency": 15,
+    "professionalism": 20
+  },
+  "rounding": "HALF_UP",
+  "decimals": 2,
+  "pass_line": 60,
+  "levels": [
+    { "label": "优", "min": 90 },
+    { "label": "良", "min": 80 },
+    { "label": "中", "min": 70 },
+    { "label": "及格", "min": 60 },
+    { "label": "不及格", "min": 0 }
+  ],
+  "rank_method": "competition",
+  "absent_excluded": true,
+  "cap_overflow": true,
+  "compare_tolerance": 0
+}

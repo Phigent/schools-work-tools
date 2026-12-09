@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>学生提交材料批处理工作台</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>学生提交材料批处理工作台</h1>
+      <p class="sub">实训报告与任务工单批量批阅、校验、统计与交付</p>
+    </div>
+    <div class="auth">
+      <label>访问令牌
+        <select id="tokenSelect">
+          <option value="teacher-token">teacher-token（教师）</option>
+          <option value="admin-token">admin-token（管理员）</option>
+          <option value="viewer-token">viewer-token（只读）</option>
+        </select>
+      </label>
+      <button id="refreshBatches" class="ghost">刷新批次</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="row">
+        <label>当前批次
+          <select id="batchSelect"></select>
+        </label>
+        <label>新建批次名称
+          <input id="newName" placeholder="例如 2026秋_人工智能2401班" />
+        </label>
+        <label>班级
+          <input id="newClass" placeholder="例如 人工智能2401班" />
+        </label>
+        <label>口径版本
+          <input id="newVersion" value="v1.0" />
+        </label>
+        <button id="createBatch" class="primary">创建批次</button>
+      </div>
+      <div id="batchMeta" class="meta-line"></div>
+    </section>
+
+    <nav class="steps" id="steps">
+      <button data-step="1" class="active">1 上传素材</button>
+      <button data-step="2">2 匹配裁决</button>
+      <button data-step="3">3 规则配置</button>
+      <button data-step="4">4 批阅校验</button>
+      <button data-step="5">5 定稿交付</button>
+    </nav>
+
+    <section class="card step-panel" data-panel="1">
+      <h2>素材上传</h2>
+      <div class="upload-grid">
+        <label>Excel 成绩表<input type="file" id="file-grades" accept=".xlsx" /></label>
+        <label>报告母版<input type="file" id="file-template_report" accept=".docx" /></label>
+        <label>工单母版<input type="file" id="file-template_task" accept=".docx" /></label>
+        <label>教师签名图<input type="file" id="file-signature" accept=".png,.jpg,.jpeg" /></label>
+        <label>学生提交包<input type="file" id="file-submissions" accept=".zip" /></label>
+        <label>历史基准（可选）<input type="file" id="file-baseline" accept=".xlsx" /></label>
+        <label>口径配置（可选 JSON）<input type="file" id="file-config" accept=".json" /></label>
+      </div>
+      <button id="uploadAll" class="primary">上传全部已选文件</button>
+      <p class="hint">源文件只读。所有写回在输出副本上执行。 rar 需先转换为 zip。</p>
+    </section>
+
+    <section class="card step-panel" data-panel="2" hidden>
+      <h2>身份匹配与人工裁决</h2>
+      <div class="row">
+        <button id="parseBtn" class="primary">解析压缩包并生成匹配表</button>
+        <span id="parseSummary" class="hint"></span>
+      </div>
+      <table id="matchTable">
+        <thead><tr><th>文件</th><th>类型</th><th>学号</th><th>姓名</th><th>置信度</th><th>状态</th><th>人工指派</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section class="card step-panel" data-panel="3" hidden>
+      <h2>写回规则</h2>
+      <div class="row">
+        <label>口径版本<input id="cfgVersion" value="v1.0" /></label>
+        <label>评语策略
+          <select id="cfgStrategy">
+            <option value="detailed">详细</option>
+            <option value="concise">精简</option>
+            <option value="full">全维度</option>
+          </select>
+        </label>
+        <label>红字颜色<input id="cfgColor" value="FF0000" /></label>
+        <label>签名宽度（cm）<input id="cfgWidth" type="number" step="0.1" value="4" /></label>
+        <label class="check"><input id="cfgSignature" type="checkbox" checked /> 写入签名图</label>
+        <button id="configureBtn" class="primary">保存规则</button>
+      </div>
+      <h3>教师评语覆写</h3>
+      <textarea id="commentOverrides" rows="8" placeholder="每行格式：学号|评语文本"></textarea>
+      <button id="saveComments" class="ghost">保存评语覆写</button>
+    </section>
+
+    <section class="card step-panel" data-panel="4" hidden>
+      <h2>批量写回与校验</h2>
+      <button id="processBtn" class="primary">执行写回与自动校验</button>
+      <div id="processSummary" class="hint"></div>
+      <table id="verifyTable">
+        <thead><tr><th>学号</th><th>文档</th><th>状态</th><th>原因</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <h3>差异预览</h3>
+      <div id="previewList" class="preview-list"></div>
+    </section>
+
+    <section class="card step-panel" data-panel="5" hidden>
+      <h2>统计、裁决与交付</h2>
+      <div class="row">
+        <button id="confirmVisual" class="ghost">确认全部通过视觉抽查</button>
+        <button id="publishBtn" class="primary">定稿发布</button>
+        <button id="downloadBtn" class="primary">下载交付包</button>
+      </div>
+      <h3>成绩统计</h3>
+      <div id="statsView"></div>
+      <h3>复现差异裁决</h3>
+      <div id="diffView"></div>
+      <h3>审计日志</h3>
+      <pre id="logsView"></pre>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
